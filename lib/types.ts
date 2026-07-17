@@ -139,3 +139,39 @@ export interface PublicObservation {
   municipality: string | null;
   flagged: boolean;
 }
+
+/**
+ * Payload del cliente para registrar una reforestación.
+ * Una sola foto (base64 sin prefijo data:) + coords. El servidor sanitiza,
+ * hace chequeo de rostros, sube a Blob e inserta. El cliente NO envía especie
+ * ni municipio: los rellena el servidor.
+ */
+export interface NewPlantingPayload {
+  lat: number;
+  lng: number;
+  accuracy: number | null;
+  photoBase64: string;
+}
+
+/**
+ * Forma pública de una reforestación (GET /api/plantings). Sin `ip_hash`.
+ */
+export interface PublicPlanting {
+  id: string;
+  created_at: string;
+  lat: number;
+  lng: number;
+  photo_url: string;
+  municipality: string | null;
+  species: string;
+}
+
+/**
+ * Resultado del chequeo ligero de foto para reforestación (solo privacidad).
+ * `has_human_face`: hay al menos un rostro humano identificable.
+ * `is_photograph`: es una foto real (no ilustración/clipart/render).
+ */
+export interface PhotoModeration {
+  has_human_face: boolean;
+  is_photograph: boolean;
+}
