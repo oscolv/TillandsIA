@@ -26,6 +26,13 @@ export default function ReforestacionMapaPage() {
           <span className="badge-science !mb-0 !pb-0 !border-b-0">
             Mapa de reforestaciones
           </span>
+          <Link
+            href="/reforestacion"
+            className="btn btn-primary px-3 py-1.5 text-[0.82rem]"
+          >
+            <Camera className="mr-1.5 h-4 w-4" aria-hidden="true" />
+            Plantar árbol
+          </Link>
         </div>
       </SiteHeader>
 
