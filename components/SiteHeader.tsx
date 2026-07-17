@@ -34,6 +34,11 @@ export function SiteHeader({ children }: SiteHeaderProps) {
               </Link>
             </li>
             <li>
+              <Link href="/reforestacion/mapa" className="nav-link">
+                Reforestación
+              </Link>
+            </li>
+            <li>
               <Link href="/sobre" className="nav-link">
                 Sobre
               </Link>

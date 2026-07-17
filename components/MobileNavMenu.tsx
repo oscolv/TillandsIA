@@ -75,6 +75,15 @@ export function MobileNavMenu() {
             </li>
             <li>
               <Link
+                href="/reforestacion/mapa"
+                onClick={close}
+                className="flex min-h-[52px] items-center font-mono text-[0.78rem] font-medium uppercase tracking-[0.08em] text-[color:var(--tinta)] no-underline"
+              >
+                Reforestación
+              </Link>
+            </li>
+            <li>
+              <Link
                 href="/sobre"
                 onClick={close}
                 className="flex min-h-[52px] items-center font-mono text-[0.78rem] font-medium uppercase tracking-[0.08em] text-[color:var(--tinta)] no-underline"
