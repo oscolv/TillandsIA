@@ -11,6 +11,7 @@ import { hashIP } from "@/lib/hash-ip";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { hasValidBypassToken } from "@/lib/bypass-token";
 import { NewPlantingSchema } from "@/lib/plantings-schema";
+import { normalizeSpecies } from "@/lib/species";
 import type { PublicPlanting } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -64,6 +65,11 @@ export async function POST(req: Request) {
   const coordsErr = validateCoords(payload.lat, payload.lng);
   if (coordsErr) {
     return NextResponse.json({ error: coordsErr }, { status: 400 });
+  }
+
+  const species = normalizeSpecies(payload.species);
+  if (!species) {
+    return NextResponse.json({ error: "Especie inválida" }, { status: 400 });
   }
 
   let rawBuf: Buffer;
@@ -129,6 +135,7 @@ export async function POST(req: Request) {
         lng: payload.lng,
         accuracy: payload.accuracy,
         photoUrl: photo_url,
+        species,
         municipality,
         ipHash: identifier,
       })

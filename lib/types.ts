@@ -151,6 +151,7 @@ export interface NewPlantingPayload {
   lng: number;
   accuracy: number | null;
   photoBase64: string;
+  species: string;
 }
 
 /**

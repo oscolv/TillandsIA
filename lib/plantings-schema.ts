@@ -9,4 +9,6 @@ export const NewPlantingSchema = z.object({
   lng: z.number().finite(),
   accuracy: z.number().finite().nullable(),
   photoBase64: z.string().min(1),
+  // Forma/tamaño solamente; el route la limpia y valida con normalizeSpecies.
+  species: z.string().min(1).max(120),
 });

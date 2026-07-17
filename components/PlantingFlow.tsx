@@ -9,6 +9,12 @@ import { LocationCapture, type Coords } from "./LocationCapture";
 import { compressImage } from "@/lib/compress-image";
 import { fetchWithRetry } from "@/lib/fetch-with-retry";
 import { getBypassTokenHeader } from "@/lib/bypass-token-client";
+import {
+  NATIVE_SPECIES,
+  OTHER_SPECIES,
+  SPECIES_SCIENTIFIC,
+  MAX_SPECIES_LEN,
+} from "@/lib/species";
 import { Loader2, MapPin, Camera, CheckCircle2, Trees } from "lucide-react";
 
 type Step = "photo" | "location" | "submitting" | "done";
@@ -32,6 +38,13 @@ export function PlantingFlow() {
   const [step, setStep] = useState<Step>("photo");
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [species, setSpecies] = useState<string>("");
+  const [customSpecies, setCustomSpecies] = useState<string>("");
+
+  // Especie efectiva (la que se guarda). "" mientras no sea válida.
+  const effectiveSpecies =
+    species === OTHER_SPECIES ? customSpecies.trim() : species;
+  const speciesValid = effectiveSpecies.length > 0;
 
   function onCapture(f: File, url: string) {
     setFile(f);
@@ -40,7 +53,7 @@ export function PlantingFlow() {
   }
 
   async function onLocate(coords: Coords) {
-    if (!file) return;
+    if (!file || !speciesValid) return;
     setStep("submitting");
     try {
       const compressed = await compressImage(file);
@@ -53,6 +66,7 @@ export function PlantingFlow() {
           lng: coords.lng,
           accuracy: coords.accuracy,
           photoBase64,
+          species: effectiveSpecies,
         }),
       });
       if (!res.ok) {
@@ -97,11 +111,53 @@ export function PlantingFlow() {
               className="w-full rounded border border-[color:var(--caliza)]"
             />
           )}
-          <p className="flex items-center gap-1.5 text-sm text-[color:var(--corteza)]">
-            <MapPin className="h-4 w-4" aria-hidden="true" />
-            Confirma la ubicación donde plantaste el árbol.
-          </p>
-          <LocationCapture onLocate={onLocate} />
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="species-select"
+              className="font-mono text-[0.7rem] uppercase tracking-[0.1em] text-[color:var(--corteza)]"
+            >
+              Especie plantada
+            </label>
+            <select
+              id="species-select"
+              value={species}
+              onChange={(e) => setSpecies(e.target.value)}
+              className="w-full border border-[color:var(--caliza)] bg-[color:var(--papel)] px-3 py-2 font-sans text-[0.95rem] text-[color:var(--tinta)] focus:border-[color:var(--mezquite-oscuro)] focus:outline-none"
+            >
+              <option value="">— Selecciona especie —</option>
+              {NATIVE_SPECIES.map((s) => (
+                <option key={s} value={s}>
+                  {SPECIES_SCIENTIFIC[s] ? `${s} (${SPECIES_SCIENTIFIC[s]})` : s}
+                </option>
+              ))}
+              <option value={OTHER_SPECIES}>Otro (especificar…)</option>
+            </select>
+            {species === OTHER_SPECIES && (
+              <input
+                type="text"
+                value={customSpecies}
+                onChange={(e) => setCustomSpecies(e.target.value)}
+                maxLength={MAX_SPECIES_LEN}
+                placeholder="Escribe la especie"
+                aria-label="Especie (otra)"
+                className="w-full border border-[color:var(--caliza)] bg-[color:var(--papel)] px-3 py-2 font-sans text-[0.95rem] text-[color:var(--tinta)] focus:border-[color:var(--mezquite-oscuro)] focus:outline-none"
+              />
+            )}
+          </div>
+
+          {speciesValid ? (
+            <>
+              <p className="flex items-center gap-1.5 text-sm text-[color:var(--corteza)]">
+                <MapPin className="h-4 w-4" aria-hidden="true" />
+                Confirma la ubicación donde plantaste el árbol.
+              </p>
+              <LocationCapture onLocate={onLocate} />
+            </>
+          ) : (
+            <p className="text-sm text-[color:var(--corteza)]">
+              Selecciona la especie para continuar.
+            </p>
+          )}
           <Button variant="ghost" onClick={() => setStep("photo")}>
             <Camera className="mr-1.5 h-4 w-4" aria-hidden="true" />
             Volver a tomar la foto
