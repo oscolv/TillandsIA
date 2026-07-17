@@ -93,24 +93,7 @@ export function PlantingFlow() {
       </header>
 
       {step === "photo" && (
-        <section className="flex flex-col gap-3">
-          <p className="text-sm text-[color:var(--corteza)]">
-            Toma una foto del ahuehuete recién plantado. Sin rostros: solo el árbol y el terreno.
-          </p>
-          <CameraCapture onCapture={onCapture} />
-        </section>
-      )}
-
-      {step === "location" && (
-        <section className="flex flex-col gap-3">
-          {previewUrl && (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
-              src={previewUrl}
-              alt="Árbol plantado"
-              className="w-full rounded border border-[color:var(--caliza)]"
-            />
-          )}
+        <section className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
             <label
               htmlFor="species-select"
@@ -146,18 +129,38 @@ export function PlantingFlow() {
           </div>
 
           {speciesValid ? (
-            <>
-              <p className="flex items-center gap-1.5 text-sm text-[color:var(--corteza)]">
-                <MapPin className="h-4 w-4" aria-hidden="true" />
-                Confirma la ubicación donde plantaste el árbol.
+            <div className="flex flex-col gap-3">
+              <p className="text-sm text-[color:var(--corteza)]">
+                Toma una foto del árbol recién plantado. Sin rostros: solo el árbol y el terreno.
               </p>
-              <LocationCapture onLocate={onLocate} />
-            </>
+              <CameraCapture onCapture={onCapture} />
+            </div>
           ) : (
             <p className="text-sm text-[color:var(--corteza)]">
               Selecciona la especie para continuar.
             </p>
           )}
+        </section>
+      )}
+
+      {step === "location" && (
+        <section className="flex flex-col gap-3">
+          {previewUrl && (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={previewUrl}
+              alt="Árbol plantado"
+              className="w-full rounded border border-[color:var(--caliza)]"
+            />
+          )}
+          <p className="text-sm text-[color:var(--corteza)]">
+            Especie: <strong className="text-[color:var(--tinta)]">{effectiveSpecies}</strong>
+          </p>
+          <p className="flex items-center gap-1.5 text-sm text-[color:var(--corteza)]">
+            <MapPin className="h-4 w-4" aria-hidden="true" />
+            Confirma la ubicación donde plantaste el árbol.
+          </p>
+          <LocationCapture onLocate={onLocate} />
           <Button variant="ghost" onClick={() => setStep("photo")}>
             <Camera className="mr-1.5 h-4 w-4" aria-hidden="true" />
             Volver a tomar la foto
