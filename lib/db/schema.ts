@@ -112,6 +112,48 @@ export type ObservationRow = typeof observations.$inferSelect;
 export type ObservationInsert = typeof observations.$inferInsert;
 
 /**
+ * Una reforestación = 1 foto geo-referenciada de un árbol recién plantado.
+ * Concepto distinto de `observations` (infestación): sin nivel, sin
+ * clasificación científica, sin moderación humana, sin dataset.
+ *
+ * Privacidad idéntica a observations: solo `ip_hash` (nunca IP plano),
+ * foto sanitizada (EXIF/GPS eliminado) antes de subir a Blob.
+ */
+export const plantings = pgTable(
+  "plantings",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+
+    // Geo
+    lat: doublePrecision("lat").notNull(),
+    lng: doublePrecision("lng").notNull(),
+    accuracy: doublePrecision("accuracy"),
+    municipality: text("municipality"),
+
+    // Foto (una sola) subida a Vercel Blob
+    photoUrl: text("photo_url").notNull(),
+
+    // Especie plantada. Fijo 'Ahuehuete' por ahora; columna extensible.
+    species: text("species").notNull().default("Ahuehuete"),
+
+    // Privacidad
+    ipHash: text("ip_hash").notNull(),
+  },
+  (table) => [
+    index("plantings_lat_lng_idx").on(table.lat, table.lng),
+    index("plantings_created_at_idx").on(table.createdAt.desc()),
+  ],
+);
+
+export type PlantingRow = typeof plantings.$inferSelect;
+export type PlantingInsert = typeof plantings.$inferInsert;
+
+/**
  * Bitácora de cada llamada a `/api/classify`, exitosa o rechazada.
  *
  * Para qué sirve:

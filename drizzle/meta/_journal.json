@@ -36,6 +36,13 @@
       "when": 1782000003000,
       "tag": "0004_multi_photo_observations",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1784271683098,
+      "tag": "0005_next_raza",
+      "breakpoints": true
     }
   ]
 }
