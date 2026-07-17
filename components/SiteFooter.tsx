@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Trees } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
 import { ShareWhatsAppButton } from "./ShareWhatsAppButton";
 
@@ -72,6 +73,15 @@ export function SiteFooter() {
             <em className="text-[color:var(--tinta)]">Tillandsia recurvata</em>
           </p>
           <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/reforestacion"
+              aria-label="Registrar una reforestación"
+              className="inline-flex items-center gap-1.5 border border-[color:var(--caliza)] bg-[color:var(--papel)] px-2.5 py-1.5 font-mono text-[0.72rem] font-medium uppercase tracking-[0.06em] text-[color:var(--tinta)] no-underline transition-colors hover:border-[color:var(--mezquite-oscuro)] hover:text-[color:var(--mezquite-oscuro)]"
+              style={{ minHeight: 32 }}
+            >
+              <Trees className="h-3.5 w-3.5 text-[color:var(--mezquite-oscuro)]" aria-hidden="true" />
+              Reforestar
+            </Link>
             <ShareWhatsAppButton variant="chip" />
             <span>Datos públicos, abiertos y anónimos.</span>
             <Link
