@@ -13,7 +13,8 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
-    "db:export-roboflow": "tsx scripts/export-roboflow.ts"
+    "db:export-roboflow": "tsx scripts/export-roboflow.ts",
+    "verify:funding-research": "tsx scripts/verify-funding-research.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.4.1",
