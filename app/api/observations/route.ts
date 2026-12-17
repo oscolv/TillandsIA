@@ -17,7 +17,7 @@ import {
   hashImage,
 } from "@/lib/classification-cache";
 import type { FlagReason, InfestationLevel, PublicObservation } from "@/lib/types";
-import { desc, eq, gte, ne, sql } from "drizzle-orm";
+import { and, desc, eq, gte, ne, sql } from "drizzle-orm";
 import { LEVEL_LABELS } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -75,7 +75,16 @@ export async function POST(req: Request) {
   }
 
   const tier = hasValidBypassToken(req) ? "bypass" : "normal";
-  const rl = await checkRateLimit(`obs:${identifier}`, tier);
+  let rl: Awaited<ReturnType<typeof checkRateLimit>>;
+  try {
+    rl = await checkRateLimit(`obs:${identifier}`, tier);
+  } catch (err) {
+    console.error("rate-limit error:", err);
+    return NextResponse.json(
+      { error: "Configuración del servidor incompleta" },
+      { status: 500 },
+    );
+  }
   if (!rl.success) {
     const retryAfter = Math.max(1, Math.ceil((rl.reset - Date.now()) / 1000));
     return NextResponse.json(
@@ -177,6 +186,36 @@ export async function POST(req: Request) {
   if (!isInsideMezquital(payload.lat, payload.lng)) {
     if (!flag_reasons.includes("out_of_bbox")) flag_reasons.push("out_of_bbox");
     flagged = true;
+  }
+
+  // Idempotencia: con mala señal el cliente reintenta aunque el primer envío
+  // sí se haya guardado. Mismas fotos en los últimos 15 min = misma observación.
+  try {
+    const [existing] = await db
+      .select({
+        id: observations.id,
+        createdAt: observations.createdAt,
+        flagged: observations.flagged,
+        municipality: observations.municipality,
+      })
+      .from(observations)
+      .where(
+        and(
+          eq(observations.imageHashes, payload.photos.map((p) => p.hash)),
+          gte(observations.createdAt, new Date(Date.now() - 15 * 60 * 1000)),
+        ),
+      )
+      .limit(1);
+    if (existing) {
+      return NextResponse.json({
+        id: existing.id,
+        created_at: existing.createdAt.toISOString(),
+        flagged: existing.flagged,
+        municipality: existing.municipality,
+      });
+    }
+  } catch (err) {
+    console.error("idempotency check error:", err);
   }
 
   // Subir todas las fotos a Blob en paralelo. Si una falla, abortar — no se
@@ -310,7 +349,7 @@ export async function GET(req: Request) {
     { observations: result, count: result.length },
     {
       headers: {
-        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+        "Cache-Control": "public, s-maxage=5, stale-while-revalidate=10",
       },
     },
   );

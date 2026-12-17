@@ -91,6 +91,9 @@ function FitView({
   return null;
 }
 
+/** El mapa proyectado en un taller se actualiza solo. */
+const REFRESH_MS = 15_000;
+
 export interface MapFilters {
   /** Si está vacío o no definido, mostrar todos los niveles */
   levels?: Set<InfestationLevel>;
@@ -108,19 +111,36 @@ export function ObservationMap({
   const [observations, setObservations] = useState<PublicObservation[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const markerRefs = useRef<Map<string, L.Marker>>(new Map());
+  const popupOpened = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/observations?limit=500")
-      .then((r) => r.json())
-      .then((data) => {
-        if (!cancelled) setObservations(data.observations ?? []);
-      })
-      .catch(() => {
-        if (!cancelled) setError("No se pudieron cargar las observaciones.");
-      });
+    let loaded = false;
+    const load = () =>
+      fetch("/api/observations?limit=500")
+        .then((r) => {
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          return r.json();
+        })
+        .then((data) => {
+          if (cancelled) return;
+          loaded = true;
+          setError(null);
+          setObservations(data.observations ?? []);
+        })
+        .catch(() => {
+          // Si falla un refresco, se conservan los pines ya cargados.
+          if (!cancelled && !loaded) {
+            setError("No se pudieron cargar las observaciones.");
+          }
+        });
+    void load();
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, REFRESH_MS);
     return () => {
       cancelled = true;
+      clearInterval(timer);
     };
   }, []);
 
@@ -128,11 +148,14 @@ export function ObservationMap({
 
   // Tras cargar y filtrar, abrir el popup del pin enfocado (post-publicación).
   useEffect(() => {
-    if (!focusId || !observations) return;
+    if (!focusId || !observations || popupOpened.current) return;
     const marker = markerRefs.current.get(focusId);
     if (!marker) return;
     // Esperar a que termine flyTo (duración ~0.8s) antes de abrir.
-    const t = setTimeout(() => marker.openPopup(), 900);
+    const t = setTimeout(() => {
+      popupOpened.current = true;
+      marker.openPopup();
+    }, 900);
     return () => clearTimeout(t);
   }, [focusId, observations]);
 

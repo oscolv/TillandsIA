@@ -49,17 +49,19 @@ export function LocationCapture({ onLocate }: LocationCaptureProps) {
         setError(ERR_MSGS[err.code] ?? "Error de ubicación desconocido.");
         setShowManual(true);
       },
-      { timeout: 15000, maximumAge: 30000, enableHighAccuracy: true },
+      { timeout: 30000, maximumAge: 5000, enableHighAccuracy: true },
     );
   }
 
   function submitManual() {
     const lat = Number.parseFloat(manualLat);
-    const lng = Number.parseFloat(manualLng);
+    let lng = Number.parseFloat(manualLng);
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
       setError("Coordenadas no válidas. Usa decimales (ej: 20.05, -99.34).");
       return;
     }
+    // En México la longitud siempre es negativa; olvidar el signo manda el pin a Asia.
+    if (lat > 14 && lat < 33 && lng > 86 && lng < 119) lng = -lng;
     onLocate({ lat, lng, accuracy: null });
   }
 
@@ -132,7 +134,7 @@ export function LocationCapture({ onLocate }: LocationCaptureProps) {
               variant="outline"
               onClick={() => {
                 setShowManual(false);
-                setError(null);
+                requestGps();
               }}
             >
               Reintentar GPS

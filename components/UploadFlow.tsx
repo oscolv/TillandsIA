@@ -62,6 +62,7 @@ type Action =
   | { type: "GO_TO_LOCATION" }
   | { type: "LOCATED"; coords: Coords }
   | { type: "SUBMITTING" }
+  | { type: "SUBMIT_FAILED"; error: string }
   | { type: "DONE" }
   | { type: "ERROR"; error: string }
   | { type: "RESET" };
@@ -130,7 +131,10 @@ function reducer(s: FlowState, a: Action): FlowState {
     case "LOCATED":
       return { ...s, step: "result", coords: a.coords };
     case "SUBMITTING":
-      return { ...s, step: "submitting" };
+      return { ...s, step: "submitting", error: null };
+    case "SUBMIT_FAILED":
+      // Vuelve al resultado con fotos y coordenadas intactas para reintentar.
+      return { ...s, step: "result", error: a.error };
     case "DONE":
       return { ...s, step: "done" };
     case "ERROR":
@@ -180,7 +184,7 @@ export function UploadFlow() {
         body: formData,
       });
       setProgress(85);
-      const data = await res.json();
+      const data = await readJson(res);
       setProgress(100);
 
       if (res.status === 429) {
@@ -271,11 +275,11 @@ export function UploadFlow() {
           combinedHash: state.combinedHash,
         }),
       });
-      const data = await res.json();
+      const data = await readJson(res);
 
       if (!res.ok) {
         const msg = data.error ?? "No se pudo guardar la observación.";
-        dispatch({ type: "ERROR", error: msg });
+        dispatch({ type: "SUBMIT_FAILED", error: msg });
         toast.error(msg);
         return;
       }
@@ -285,8 +289,9 @@ export function UploadFlow() {
       const focusParam = data?.id ? `?focus=${encodeURIComponent(data.id)}` : "";
       setTimeout(() => router.push(`/mapa${focusParam}`), 1200);
     } catch {
-      dispatch({ type: "ERROR", error: "Sin conexión al guardar." });
-      toast.error("Sin conexión al guardar la observación.");
+      const msg = "Sin conexión al guardar. Tus fotos siguen aquí: intenta de nuevo.";
+      dispatch({ type: "SUBMIT_FAILED", error: msg });
+      toast.error(msg);
     }
   }
 
@@ -329,6 +334,20 @@ export function UploadFlow() {
               classification={state.classification}
               canAddMore={state.photos.length < MAX_PHOTOS_PER_OBSERVATION}
             />
+
+            {state.error && !state.classifying && (
+              <ErrorNote message={state.error}>
+                {state.photos.length > 0 && (
+                  <Button
+                    variant="outline"
+                    onClick={() => void classifyAll(state.photos.map((p) => p.file))}
+                    className="h-12 w-full"
+                  >
+                    Reintentar análisis
+                  </Button>
+                )}
+              </ErrorNote>
+            )}
 
             {state.classifying && (
               <Progress
@@ -376,6 +395,10 @@ export function UploadFlow() {
             />
           </CardContent>
         </Card>
+      )}
+
+      {state.step === "result" && state.error && (
+        <ErrorNote message={state.error} />
       )}
 
       {state.step === "result" && state.classification && (
@@ -440,6 +463,38 @@ export function UploadFlow() {
         </div>
       )}
     </div>
+  );
+}
+
+/** Un 413/504 de la plataforma llega como texto plano, no como JSON. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function readJson(res: Response): Promise<any> {
+  try {
+    return await res.json();
+  } catch {
+    return {
+      error:
+        res.status === 413
+          ? "Las fotos pesan demasiado. Quita una e intenta de nuevo."
+          : "El servidor no respondió bien. Intenta de nuevo.",
+    };
+  }
+}
+
+function ErrorNote({
+  message,
+  children,
+}: {
+  message: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <aside className="nota-campo danger" role="alert">
+      <p className="text-[0.92rem] leading-relaxed text-[color:var(--tinta)]">
+        {message}
+      </p>
+      {children && <div className="mt-3">{children}</div>}
+    </aside>
   );
 }
 
