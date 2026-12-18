@@ -220,18 +220,21 @@ const CLASSIFY_JSON_SCHEMA = {
 const SYNTHETIC_REJECTION_REASON =
   "La imagen parece ser una ilustración, dibujo, clipart o render, no una fotografía real del árbol. Toma una foto con tu cámara.";
 
+// Tope de toda la llamada, reintento incluido: el `timeout` del SDK es por
+// intento, y un intento lento más su reintento pasan de los 30 s de la función.
+const OPENAI_DEADLINE_MS = 20_000;
+
 let _client: OpenAI | null = null;
 function getClient(): OpenAI {
   if (_client) return _client;
   if (!process.env.OPENAI_API_KEY) {
     throw new Error("OPENAI_API_KEY no está configurada");
   }
-  // Un reintento y 20 s como máximo: la función corta a 30 s y el navegador
-  // ya reintenta. Sin esto, una llamada lenta se puede cobrar varias veces.
+  // Un reintento como máximo: el navegador ya reintenta.
   _client = new OpenAI({
     apiKey: process.env.OPENAI_API_KEY,
     maxRetries: 1,
-    timeout: 20_000,
+    timeout: OPENAI_DEADLINE_MS,
   });
   return _client;
 }
@@ -282,7 +285,7 @@ export async function classifyImage(
       },
     },
     temperature: 0.1,
-  });
+  }, { signal: AbortSignal.timeout(OPENAI_DEADLINE_MS) });
 
   const raw = response.choices[0]?.message?.content;
   if (!raw) {

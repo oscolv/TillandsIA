@@ -12,6 +12,7 @@ import {
   MODEL_VERSION,
 } from "@/lib/classify";
 import {
+  CLASSIFICATION_TTL_SECONDS,
   deriveHashes,
   getCachedClassification,
   hashImage,
@@ -189,7 +190,9 @@ export async function POST(req: Request) {
   }
 
   // Idempotencia: con mala señal el cliente reintenta aunque el primer envío
-  // sí se haya guardado. Mismas fotos en los últimos 15 min = misma observación.
+  // sí se haya guardado. Mismas fotos mientras la clasificación siga en cache
+  // = misma observación. La ventana debe cubrir todo el TTL del cache: si
+  // fuera más corta, un reintento tardío publicaría un pin duplicado.
   try {
     const [existing] = await db
       .select({
@@ -202,7 +205,10 @@ export async function POST(req: Request) {
       .where(
         and(
           eq(observations.imageHashes, payload.photos.map((p) => p.hash)),
-          gte(observations.createdAt, new Date(Date.now() - 15 * 60 * 1000)),
+          gte(
+            observations.createdAt,
+            new Date(Date.now() - CLASSIFICATION_TTL_SECONDS * 1000),
+          ),
         ),
       )
       .limit(1);
@@ -259,7 +265,9 @@ export async function POST(req: Request) {
         seasonWindow: season_window,
         flagged,
         flagReasons: flag_reasons,
-        classifierVersion: CLASSIFIER_VERSION,
+        // La versión con la que se clasificó, que puede ser anterior al
+        // despliegue actual. Sin el campo, la entrada es de esta versión.
+        classifierVersion: classification.classifier_version ?? CLASSIFIER_VERSION,
         modelVersion: MODEL_VERSION,
         ipHash: identifier,
         imageHashes: payload.photos.map((p) => p.hash),
