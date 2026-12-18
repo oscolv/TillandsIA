@@ -9,7 +9,7 @@
 
 ## How to get to it (user POV)
 
-- Pie de página → "REFORESTAR".
+- Pie de página → "REFORESTAR" (enlace con nombre accesible "Registrar una reforestación").
 
 ## Driving it with drive-capture.py
 
@@ -17,4 +17,4 @@ Sin receta probada todavía. `drive-capture.py` solo cubre `/`; para esta funci�
 
 ## Gotchas
 
-- Comparte límite por hora y almacén de fotos con la captura.
+- Usa los mismos topes por hora (`RATE_LIMIT_*`) y el mismo almacén de fotos que la captura, pero su propio contador (`plant:`): agotar el de la captura no bloquea esta ruta.

@@ -7,7 +7,7 @@
 - `pines`: `GET /api/observations?limit=500` alimenta el mapa.
 - `enfoque`: `/mapa?focus=<id>` tras publicar.
 - `filtros`: botón "FILTROS" y leyenda "NIVEL DE INFESTACIÓN".
-- `estadisticas`: "ÁRBOLES MAPEADOS", "MUNICIPIOS", "% SEVERA O MUY SEVERA", "ESTA SEMANA" en `/`.
+- `estadisticas`: en `/`, "ÁRBOLES MAPEADOS", "MUNICIPIOS", "SEVERA O MUY SEVERA" (con su %) y "ESTA SEMANA". Con 0 observaciones el panel no aparece; con 1 dice "ÁRBOL MAPEADO" y "MUNICIPIO". Con el GPS fijo todas caen en Tula de Allende: siempre 1 municipio.
 
 ## How to get to it (user POV)
 
@@ -18,7 +18,7 @@
 Precondiciones: al menos una observación publicada (ver captura-y-publicacion).
 
 - **Llegada tras publicar.** El paso 4 de `drive-capture.py --publish` ya abre `/mapa?focus=<id>` y guarda `paso4.png`.
-- **Lista pública.** `curl -s localhost:3917/api/observations?limit=500` incluye cada uuid de la tabla local.
+- **Lista pública.** `curl -s localhost:3917/api/observations?limit=500` incluye cada uuid de la tabla local salvo las rechazadas en curaduría (`human_review_status = 'rejected'`), que `/api/stats` sí cuenta.
 - **Estadísticas.** `curl -s localhost:3917/api/stats` cuenta lo mismo que `select count(*) from observations` (el doctor ya lo revisa).
 - **Filtros y popup.** Sin receta probada todavía: abrir "FILTROS" y tocar un pin con Playwright, y anotar aquí los selectores que funcionen.
 

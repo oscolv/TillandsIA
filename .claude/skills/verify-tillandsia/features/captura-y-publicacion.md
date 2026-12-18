@@ -14,21 +14,21 @@ El flujo principal de `/`: el usuario toma de 1 a 3 fotos de un árbol, la app l
 ## How to get to it (user POV)
 
 - Abrir `/` y tocar "Tomar foto del árbol" (o el `+` de una foto más).
-- Desde `/mapa`, el botón "Mapear árbol".
+- Desde `/mapa` en celular, el enlace flotante "Mapear árbol" (nombre accesible "Mapear un nuevo árbol"; es enlace, no botón).
 
 ## Driving it with drive-capture.py
 
 Precondiciones: `DOCTOR OK`; un JPG de árbol en `$STATE/fixtures/`.
 
 - **Clasificar y publicar.** `python3 -I $HARNESS/drive-capture.py "$STATE/evidence/$(date +%Y%m%d-%H%M%S)-captura" "$STATE/fixtures/acacia.jpg" --publish --token`. `drive.json` muestra `200 POST /api/classify`, `200 POST /api/observations` y `paso4_url` = `/mapa?focus=<uuid>`; `paso4.png` muestra "¡Observación publicada!".
-- **Efecto guardado.** `psql "$LOCAL_PG" -Atc "select id, level, classifier_version, photo_urls from observations"` tiene la fila con el mismo uuid y `classifier_version` = `CLASSIFIER_VERSION` de `lib/classify.ts`; `ls "$BLOB_DIR"` tiene `obs__<uuid>.jpg`.
+- **Efecto guardado.** `psql "$LOCAL_PG" -Atc "select id, level, classifier_version, photo_urls from observations"` tiene la fila con el mismo uuid y `classifier_version` = `CLASSIFIER_VERSION` de `lib/classify.ts`; `ls "$BLOB_DIR"` tiene el archivo de `photo_urls[0]` (`obs__<uuid>.jpg`, con un UUID aleatorio de la foto, no el id de la observación).
 - **Idempotencia.** Repite el mismo comando con la misma foto. `paso4_url` enfoca el mismo uuid y la tabla no gana filas.
 - **Árbol fuente.** Con una foto muy infestada (`mezquite-severo.jpg`), `paso3_resultado` incluye "ÁRBOL FUENTE POTENCIAL" y "CONANP".
 
 ## Gotchas
 
-- La clasificación es OpenAI real: tarda 5–30 s y el nivel puede variar entre corridas; prueba el contrato (pasos, fila, foto), no un nivel exacto, salvo en casos claros (acacia sin heno → 0).
+- La clasificación es OpenAI real: tarda 5–20 s (OpenAI tiene un plazo de 20 s; en producción la función se corta a los 30 s, aquí no: revisa `ms` en `drive.json`) y el nivel puede variar entre corridas; prueba el contrato (pasos, fila, foto), no un nivel exacto, salvo en casos claros (acacia sin heno → 0).
 - El GPS es fijo, así que todos los pines caen en el mismo punto y el de arriba tapa a los demás.
 - Las fotos del falso Blob son `http://localhost:3919/...`; la CSP de producción solo permite `*.public.blob.vercel-storage.com`, así que en el mapa local la foto del pin no carga. No es un fallo de la app.
 - Después de publicar, la página ya no tiene `<main>`: lee `body`.
-- Sin `--publish` no se escribe nada en la base; sí se escribe el caché en Redis (60 min).
+- Sin `--publish` no se crea ninguna observación, pero cada clasificación deja una fila en `classification_events` y escribe el caché en Redis (60 min).
