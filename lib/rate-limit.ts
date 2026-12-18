@@ -22,8 +22,18 @@ import { Redis } from "@upstash/redis";
  * Eso permite que `npm run build` y los tests no requieran Upstash.
  */
 
-const NORMAL_LIMIT = 30;
-const BYPASS_LIMIT = 200;
+/**
+ * Los límites se pueden subir temporalmente (p. ej. durante un taller) con
+ * RATE_LIMIT_NORMAL y RATE_LIMIT_BYPASS en Vercel, sin tocar el código. Al
+ * borrar las variables y volver a desplegar, regresan a 30 y 200.
+ */
+function limitFromEnv(name: string, fallback: number): number {
+  const n = Number(process.env[name]);
+  return Number.isInteger(n) && n > 0 ? n : fallback;
+}
+
+const NORMAL_LIMIT = limitFromEnv("RATE_LIMIT_NORMAL", 30);
+const BYPASS_LIMIT = limitFromEnv("RATE_LIMIT_BYPASS", 200);
 const WINDOW = "1 h" as const;
 
 let _redis: Redis | null = null;

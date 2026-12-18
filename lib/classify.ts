@@ -12,7 +12,7 @@ import {
  * Permite filtrar el dataset por iteración del clasificador y comparar la
  * calidad de clasificaciones tras cambios.
  */
-export const CLASSIFIER_VERSION = "1.2";
+export const CLASSIFIER_VERSION = "1.3";
 
 /**
  * Modelo en uso. Si OpenAI cambia el alias, se actualiza esta constante y
@@ -63,10 +63,24 @@ POST-TRATAMIENTO (muerta pero adherida):
 - El musgo muerto NO cae inmediatamente — esto es normal y esperado
 
 NO ES heno motita:
+- FOLLAJE PLATEADO O GRIS AZULADO DEL PROPIO ÁRBOL. Es la confusión más grave. Acacias de hoja glauca (acacia plateada, Acacia baileyana, A. dealbata), olivo, eucalipto joven y otros árboles tienen hojas gris-plateadas que, agrupadas en la punta de las ramas, parecen bolitas grises. Con luz de atardecer o a contraluz, casi cualquier follaje se ve plateado o dorado. Si los "cúmulos" están hechos de hojitas planas, pinnadas o bipinnadas, o nacen del mismo tallo que las hojas, son follaje: NO es heno.
 - Líquenes (incrustantes, planos sobre la corteza, no esféricos)
 - Musgos verdaderos (verdes vibrantes, sobre tronco no en ramas exteriores)
 - Otras Tillandsia más grandes (T. usneoides "barba española" cuelga, no es esférica)
 - Bromeliáceas con tanque (cisterna central, hojas anchas)
+- Muérdago (matas verdes o amarillentas de hojas planas, insertadas en la rama)
+- Nidos, bolsas, flores secas o frutos agrupados
+
+Cómo se ve un cúmulo real: bolita de 3 a 15 cm, separada del follaje del árbol, hecha de hojas delgadas, cilíndricas y curvadas como alambre, de color gris, sentada directamente sobre la rama o el tallo, a menudo con varillas finas de flor que salen de la bolita. En una foto de acercamiento se distinguen sus hojas filiformes, distintas a las hojas del árbol.
+
+# Evidencia primero
+
+Antes de decidir el nivel, llena \`visible_tufts\` con lo que de verdad ves:
+- "none": no distingues ningún cúmulo separado del follaje del árbol.
+- "few": distingues uno o varios cúmulos, pero en pocas ramas.
+- "many": distingues cúmulos en muchas ramas.
+Y describe en \`ai_notes\` dónde están y por qué no son follaje.
+Si \`visible_tufts\` es "none", el nivel DEBE ser 0. Si \`visible_tufts\` es "few", el nivel no puede pasar de 2. Si dudas entre heno y follaje plateado, elige "none": es preferible un falso "sin heno" a un falso "muy severa". La confianza mide qué tan seguro estás de tu respuesta, no si hay o no heno: un árbol claramente sin heno lleva confianza alta.
 
 # Escala de niveles (criterio: % de ramas visiblemente afectadas)
 
@@ -89,6 +103,8 @@ Comunes y esperados:
 - Garambullo (Myrtillocactus geometrizans) y otras cactáceas
 
 Si la especie identificada no está en esta lista (ej: encino, ficus ornamental, eucalipto), añade "non_target_host" a \`flag_reasons\`.
+
+El mezquite es por mucho el árbol más común en el Valle del Mezquital: un árbol leguminoso de hojas compuestas, corteza fisurada y espinas es casi siempre mezquite. Responde "Acacia sp." / "acacia" solo si ves rasgos claros de otra acacia, como follaje gris azulado o hojas muy distintas a las del mezquite y el huizache. Si no puedes identificarla, usa null. Huizache: espinas blancas en pares, hojitas pequeñas verde oscuro, flores amarillas en bolita perfumada; NO tiene follaje gris azulado. Mezquite: hojas con pocos pares de foliolos largos, espinas, vainas largas, corteza fisurada.
 
 # Indicadores adicionales
 
@@ -164,6 +180,7 @@ const CLASSIFY_JSON_SCHEMA = {
   type: "object" as const,
   additionalProperties: false,
   required: [
+    "visible_tufts",
     "level",
     "label",
     "confidence",
@@ -178,6 +195,7 @@ const CLASSIFY_JSON_SCHEMA = {
     "rejection_reason",
   ],
   properties: {
+    visible_tufts: { type: "string", enum: ["none", "few", "many"] },
     level: { type: "integer", enum: [0, 1, 2, 3, 4] },
     label: {
       type: "string",
@@ -208,7 +226,13 @@ function getClient(): OpenAI {
   if (!process.env.OPENAI_API_KEY) {
     throw new Error("OPENAI_API_KEY no está configurada");
   }
-  _client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+  // Un reintento y 20 s como máximo: la función corta a 30 s y el navegador
+  // ya reintenta. Sin esto, una llamada lenta se puede cobrar varias veces.
+  _client = new OpenAI({
+    apiKey: process.env.OPENAI_API_KEY,
+    maxRetries: 1,
+    timeout: 20_000,
+  });
   return _client;
 }
 
@@ -286,23 +310,38 @@ export function parseClassification(raw: string): ClassificationResult {
 
   const o = parsed as Record<string, unknown>;
 
-  const level = o.level as number;
-  if (![0, 1, 2, 3, 4].includes(level)) {
-    throw new Error(`level inválido: ${level}`);
+  // visible_tufts se agregó en CLASSIFIER_VERSION 1.3. Si el modelo no ve
+  // ningún cúmulo, no puede haber infestación: se fuerza el nivel 0 aunque
+  // el modelo haya devuelto otro (caso real: follaje plateado de acacia
+  // clasificado como "Muy severa").
+  const visible_tufts = o.visible_tufts as string | undefined;
+  const rawLevel = o.level as number;
+  if (![0, 1, 2, 3, 4].includes(rawLevel)) {
+    throw new Error(`level inválido: ${rawLevel}`);
   }
+  // "few" (pocos cúmulos) no puede ser más que Moderada: el modelo tendía a
+  // inflar el nivel de árboles con pocas motitas.
+  const level =
+    visible_tufts === "none" ? 0 : visible_tufts === "few" ? Math.min(rawLevel, 2) : rawLevel;
+  // Contradicción: el modelo puso un nivel con heno pero dijo no ver cúmulos.
+  // Se baja la confianza para que el registro entre a revisión humana.
+  const forcedToZero = visible_tufts === "none" && rawLevel > 0;
 
   const photo_angle = o.photo_angle as PhotoAngle;
   if (!["canopy", "trunk", "mixed", "insufficient"].includes(photo_angle)) {
     throw new Error(`photo_angle inválido: ${photo_angle}`);
   }
 
-  const confidence = typeof o.confidence === "number" ? o.confidence : 0;
+  const rawConfidence = typeof o.confidence === "number" ? o.confidence : 0;
+  const confidence = forcedToZero ? Math.min(rawConfidence, 0.45) : rawConfidence;
   const tree_species = (o.tree_species as string | null) ?? null;
   const tree_species_common = (o.tree_species_common as string | null) ?? null;
   const has_human_face = Boolean(o.has_human_face);
   const branch_dieback = Boolean(o.branch_dieback);
   const infestation_active =
-    o.infestation_active === null ? null : Boolean(o.infestation_active);
+    level === 0 || o.infestation_active === null
+      ? null
+      : Boolean(o.infestation_active);
   // is_photograph se agregó en CLASSIFIER_VERSION 1.2. Si el modelo no lo
   // devuelve (respuesta cacheada vieja o fixture incompleta), asumimos true
   // para no romper el flujo histórico.

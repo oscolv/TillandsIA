@@ -24,10 +24,24 @@ POST-TRATAMIENTO (muerta pero adherida):
 - El musgo muerto NO cae inmediatamente — esto es normal y esperado
 
 NO ES heno motita:
+- FOLLAJE PLATEADO O GRIS AZULADO DEL PROPIO ÁRBOL. Es la confusión más grave. Acacias de hoja glauca (acacia plateada, Acacia baileyana, A. dealbata), olivo, eucalipto joven y otros árboles tienen hojas gris-plateadas que, agrupadas en la punta de las ramas, parecen bolitas grises. Con luz de atardecer o a contraluz, casi cualquier follaje se ve plateado o dorado. Si los "cúmulos" están hechos de hojitas planas, pinnadas o bipinnadas, o nacen del mismo tallo que las hojas, son follaje: NO es heno.
 - Líquenes (incrustantes, planos sobre la corteza, no esféricos)
 - Musgos verdaderos (verdes vibrantes, sobre tronco no en ramas exteriores)
 - Otras Tillandsia más grandes (T. usneoides "barba española" cuelga, no es esférica)
 - Bromeliáceas con tanque (cisterna central, hojas anchas)
+- Muérdago (matas verdes o amarillentas de hojas planas, insertadas en la rama)
+- Nidos, bolsas, flores secas o frutos agrupados
+
+Cómo se ve un cúmulo real: bolita de 3 a 15 cm, separada del follaje del árbol, hecha de hojas delgadas, cilíndricas y curvadas como alambre, de color gris, sentada directamente sobre la rama o el tallo, a menudo con varillas finas de flor que salen de la bolita. En una foto de acercamiento se distinguen sus hojas filiformes, distintas a las hojas del árbol.
+
+# Evidencia primero
+
+Antes de decidir el nivel, llena \`visible_tufts\` con lo que de verdad ves:
+- "none": no distingues ningún cúmulo separado del follaje del árbol.
+- "few": distingues uno o varios cúmulos, pero en pocas ramas.
+- "many": distingues cúmulos en muchas ramas.
+Y describe en \`ai_notes\` dónde están y por qué no son follaje.
+Si \`visible_tufts\` es "none", el nivel DEBE ser 0. Si \`visible_tufts\` es "few", el nivel no puede pasar de 2. Si dudas entre heno y follaje plateado, elige "none": es preferible un falso "sin heno" a un falso "muy severa". La confianza mide qué tan seguro estás de tu respuesta, no si hay o no heno: un árbol claramente sin heno lleva confianza alta.
 
 # Escala de niveles (criterio: % de ramas visiblemente afectadas)
 
@@ -50,6 +64,8 @@ Comunes y esperados:
 - Garambullo (Myrtillocactus geometrizans) y otras cactáceas
 
 Si la especie identificada no está en esta lista (ej: encino, ficus ornamental, eucalipto), añade "non_target_host" a \`flag_reasons\`.
+
+El mezquite es por mucho el árbol más común en el Valle del Mezquital: un árbol leguminoso de hojas compuestas, corteza fisurada y espinas es casi siempre mezquite. Responde "Acacia sp." / "acacia" solo si ves rasgos claros de otra acacia, como follaje gris azulado o hojas muy distintas a las del mezquite y el huizache. Si no puedes identificarla, usa null. Huizache: espinas blancas en pares, hojitas pequeñas verde oscuro, flores amarillas en bolita perfumada; NO tiene follaje gris azulado. Mezquite: hojas con pocos pares de foliolos largos, espinas, vainas largas, corteza fisurada.
 
 # Indicadores adicionales
 

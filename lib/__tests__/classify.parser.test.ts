@@ -244,3 +244,30 @@ describe("parseClassification — entradas inválidas", () => {
     expect(() => parseClassification(bad)).toThrow(/photo_angle inválido/);
   });
 });
+
+describe("parseClassification — visible_tufts (clasificador 1.3)", () => {
+  it("fuerza nivel 0 cuando el modelo no ve cúmulos aunque devuelva otro nivel", () => {
+    const raw = JSON.stringify({ ...JSON.parse(validNivel3), visible_tufts: "none", level: 4, label: "Muy severa" });
+    const r = parseClassification(raw);
+    expect(r.level).toBe(0);
+    expect(r.label).toBe("Sin infestación");
+  });
+
+  it("baja la confianza y quita infestación activa cuando fuerza el nivel 0", () => {
+    const raw = JSON.stringify({ ...JSON.parse(validNivel3), visible_tufts: "none", confidence: 0.93 });
+    const r = parseClassification(raw);
+    expect(r.confidence).toBeLessThan(0.5);
+    expect(r.infestation_active).toBeNull();
+    expect(r.flag_reasons).toContain("low_confidence");
+  });
+
+  it("limita a nivel 2 cuando el modelo ve pocos cúmulos", () => {
+    const raw = JSON.stringify({ ...JSON.parse(validNivel3), visible_tufts: "few", level: 4 });
+    expect(parseClassification(raw).level).toBe(2);
+  });
+
+  it("respeta el nivel cuando el modelo sí ve cúmulos", () => {
+    const raw = JSON.stringify({ ...JSON.parse(validNivel3), visible_tufts: "many" });
+    expect(parseClassification(raw).level).toBe(3);
+  });
+});

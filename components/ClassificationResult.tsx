@@ -117,8 +117,10 @@ export function ClassificationResultView({
               Árbol fuente potencial
             </span>
             <p className="text-[0.92rem] leading-relaxed text-[color:var(--tinta)]">
-              Los árboles con &gt;50% de cobertura producen miles de semillas
-              que infectan a los árboles vecinos. Considera reportar a CONAFOR
+              Los árboles con más de la mitad de sus ramas cubiertas producen
+              muchas semillas que llegan a los árboles vecinos. No lo retires
+              tú: repórtalo a la CONANP si está en un área natural protegida,
+              o a la CONAFOR
               {municipality
                 ? ` o al programa municipal de ${municipality}.`
                 : " o a tu autoridad ambiental local."}
