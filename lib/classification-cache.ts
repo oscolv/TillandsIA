@@ -23,8 +23,9 @@ import type { ClassificationResult } from "./types";
  */
 
 // 60 min: en campo, un equipo puede tardar en llenar su hoja o en conseguir
-// ubicación con poca señal antes de publicar.
-const TTL_SECONDS = 60 * 60;
+// ubicación con poca señal antes de publicar. `/api/observations` usa el
+// mismo plazo como ventana de idempotencia.
+export const CLASSIFICATION_TTL_SECONDS = 60 * 60;
 const KEY_PREFIX = "tillandsia:classify:";
 
 let _redis: Redis | null = null;
@@ -69,16 +70,29 @@ export function deriveHashes(bufs: Buffer[]): {
   return { individual, combined };
 }
 
+/**
+ * La clasificación junto con la versión del clasificador que la produjo. Una
+ * clasificación hecha antes de un despliegue que sube CLASSIFIER_VERSION se
+ * publica con su versión, no con la del código que la guarda. Las entradas
+ * escritas antes de que existiera el campo no lo traen.
+ */
+export type CachedClassification = ClassificationResult & {
+  classifier_version?: string;
+};
+
 export async function cacheClassification(
   imageHash: string,
   classification: ClassificationResult,
+  classifierVersion: string,
 ): Promise<void> {
   const redis = getRedis();
-  await redis.set(
-    `${KEY_PREFIX}${imageHash}`,
-    JSON.stringify(classification),
-    { ex: TTL_SECONDS },
-  );
+  const value: CachedClassification = {
+    ...classification,
+    classifier_version: classifierVersion,
+  };
+  await redis.set(`${KEY_PREFIX}${imageHash}`, JSON.stringify(value), {
+    ex: CLASSIFICATION_TTL_SECONDS,
+  });
 }
 
 /**
@@ -89,15 +103,15 @@ export async function cacheClassification(
  */
 export async function getCachedClassification(
   imageHash: string,
-): Promise<ClassificationResult | null> {
+): Promise<CachedClassification | null> {
   const redis = getRedis();
-  const value = await redis.get<string | ClassificationResult>(
+  const value = await redis.get<string | CachedClassification>(
     `${KEY_PREFIX}${imageHash}`,
   );
   if (value === null || value === undefined) return null;
   if (typeof value === "string") {
     try {
-      return JSON.parse(value) as ClassificationResult;
+      return JSON.parse(value) as CachedClassification;
     } catch {
       return null;
     }

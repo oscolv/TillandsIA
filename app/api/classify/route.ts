@@ -4,7 +4,7 @@ import {
   MAX_PHOTO_BYTES,
   sanitizeImage,
 } from "@/lib/sanitize-image";
-import { classifyImage } from "@/lib/classify";
+import { CLASSIFIER_VERSION, classifyImage } from "@/lib/classify";
 import { hashIP } from "@/lib/hash-ip";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { hasValidBypassToken } from "@/lib/bypass-token";
@@ -210,7 +210,7 @@ export async function POST(req: Request) {
     //    para leer la classification de aquí. El cliente nunca es autoridad
     //    sobre level/confidence.
     try {
-      await cacheClassification(combinedHash, result);
+      await cacheClassification(combinedHash, result, CLASSIFIER_VERSION);
     } catch (err) {
       console.error("classification-cache error:", err);
       await recordClassificationEvent({
