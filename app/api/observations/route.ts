@@ -53,7 +53,7 @@ const NewObservationSchema = z.object({
  *  - El servidor recalcula sha256 de cada base64 y verifica el hash 1:1.
  *  - Recomputa combinedHash sobre los hashes individuales en orden y compara.
  *  - Lee la classification del cache de Redis usando `combinedHash`.
- *  - Si el cache expiró (TTL 15 min) → 410 y el usuario debe volver a clasificar.
+ *  - Si el cache expiró (TTL 60 min) → 410 y el usuario debe volver a clasificar.
  *
  * Defensa en profundidad:
  *  - Re-valida coordenadas contra bbox global

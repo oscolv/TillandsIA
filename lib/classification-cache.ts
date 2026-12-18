@@ -13,7 +13,7 @@ import type { ClassificationResult } from "./types";
  *   1. `/api/classify` calcula sha256 de cada imagen sanitizada y un
  *      `combinedHash` sobre la concatenación de los hashes en orden de
  *      subida. Guarda `{combinedHash → classification}` en Upstash con TTL
- *      15 min.
+ *      60 min.
  *   2. `/api/observations` recibe los hashes individuales + `combinedHash`
  *      + photos base64. Recalcula cada hash y el combinedHash, los compara,
  *      y lee la classification del cache.
@@ -22,7 +22,9 @@ import type { ClassificationResult } from "./types";
  * vio en ese orden.
  */
 
-const TTL_SECONDS = 15 * 60;
+// 60 min: en campo, un equipo puede tardar en llenar su hoja o en conseguir
+// ubicación con poca señal antes de publicar.
+const TTL_SECONDS = 60 * 60;
 const KEY_PREFIX = "tillandsia:classify:";
 
 let _redis: Redis | null = null;
