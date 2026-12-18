@@ -28,5 +28,8 @@ http.createServer((req, res) => {
     });
     return;
   }
-  res.writeHead(404); res.end("{}");
-}).listen(port, () => console.log("fake-blob listo en", port));
+  // del/head/list no están implementados. Con un 404 sin código, @vercel/blob lo
+  // toma por error desconocido y reintenta media hora; not_found falla en seguida.
+  res.writeHead(404, { "content-type": "application/json" });
+  res.end(JSON.stringify({ error: { code: "not_found", message: "fake-blob: no implementado" } }));
+}).listen(port, "localhost", () => console.log("fake-blob listo en", port));

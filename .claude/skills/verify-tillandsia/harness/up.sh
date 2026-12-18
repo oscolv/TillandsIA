@@ -4,6 +4,10 @@
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 [ -n "$OPENAI_API_KEY" ] || { echo "falta OPENAI_API_KEY en .env.local o VERIFY_OPENAI_API_KEY"; exit 1; }
+# next build vacía .next debajo de un next start vivo, que seguiría sirviendo código viejo.
+if [ "${SKIP_BUILD:-0}" != 1 ] && curl -s -m 5 -o /dev/null "http://localhost:$APP_PORT/"; then
+  echo "serve.sh sigue sirviendo en :$APP_PORT: detenlo antes de recompilar y vuelve a lanzarlo después"; exit 1
+fi
 docker compose -f "$HARNESS/compose.yml" up -d --wait
 # El proxy neon no tiene healthcheck: esperar a que conteste una consulta.
 for i in $(seq 1 30); do

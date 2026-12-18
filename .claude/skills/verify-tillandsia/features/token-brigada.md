@@ -21,5 +21,5 @@ Precondiciones: `DOCTOR OK`. El token local válido es `verify-local-brigada` (`
 
 ## Gotchas
 
-- El límite va por hash de IP: en local todas las pruebas comparten un mismo contador durante una hora. `down.sh` lo reinicia al borrar Redis.
+- El límite va por hash de IP, con un contador por ruta (`classify:`, `obs:`, `plant:`) y por tier (normal o brigada): en local todas las pruebas de una misma ruta y tier comparten contador durante una hora. `down.sh` lo reinicia al borrar Redis.
 - Un token que no está en `BYPASS_TOKENS` se trata como normal sin avisar.
