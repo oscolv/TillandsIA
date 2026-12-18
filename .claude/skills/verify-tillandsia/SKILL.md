@@ -1,0 +1,77 @@
+---
+name: verify-tillandsia
+description: Levanta TillandsIA (Next.js, web móvil) en un entorno local aislado con Postgres, Redis y almacén de fotos propios, y la maneja con Playwright como un usuario en celular. Úsala para probar captura, clasificación, publicación, mapa, token de brigada o curaduría sin tocar la base ni el mapa de producción.
+---
+
+# Verificar TillandsIA
+
+La app real usa Neon, Upstash Redis y Vercel Blob. La vista previa de Vercel comparte la base de **producción** (mismo host Neon), así que publicar ahí ensucia el mapa público. Este harness levanta todo en local:
+
+| Servicio real | Sustituto local | Puerto |
+|---|---|---|
+| Neon (driver neon-http) | postgres:17 + `local-neon-http-proxy` | 55432, 4444 |
+| Upstash Redis | redis:7 + `serverless-redis-http` | 8079 |
+| Vercel Blob | `harness/fake-blob.mjs` (guarda en disco) | 3919 |
+| OpenAI | **real** (cuesta centavos por foto) | — |
+| App | `next start` sobre el build de producción | 3917 |
+
+`harness/preload.cjs` (vía `NODE_OPTIONS`) desvía `https://*.localtest.me/sql` al proxy: el driver neon-http no acepta otro endpoint sin tocar el código del producto.
+
+Todo el estado vive en `${XDG_STATE_HOME:-~/.local/state}/verify-tillandsia/`: `evidence/` (se conserva), `fixtures/`, `blob/` y logs (se borran en cleanup). No hay dos instancias a la vez: los puertos son fijos. Si `doctor.sh` muestra `serve.sh vivo` y no lo levantaste tú, no lo manejes; pregunta.
+
+## Launch
+
+```bash
+.claude/skills/verify-tillandsia/harness/up.sh      # docker + migraciones + npm run build (~1 min)
+.claude/skills/verify-tillandsia/harness/serve.sh   # primer plano: fake-blob + next start :3917
+```
+
+- `up.sh` necesita `OPENAI_API_KEY` en `.env.local` (o `VERIFY_OPENAI_API_KEY`). `vercel env pull` la baja vacía porque es sensible.
+- `SKIP_BUILD=1 up.sh` reutiliza `.next` si el código no cambió. El build lleva las variables locales; uno hecho con `.env.local` apunta a producción.
+- Desde el REPL de Claude Code, arranca `serve.sh` con `.timeout(6000)` para que pase al fondo y quede como tarea detenible.
+- Está listo cuando `doctor.sh` imprime `DOCTOR OK`. Base vacía al empezar: 0 observaciones.
+
+## Doctor
+
+```bash
+.claude/skills/verify-tillandsia/harness/doctor.sh
+```
+
+Revisa Postgres, migraciones (≥ 6), proxy neon, Redis REST, fake-blob, que `serve.sh` siga vivo y que `/api/stats` cuente lo mismo que la base local. Si esa última falla, la app está leyendo otra base: detente.
+
+## Drive
+
+```bash
+source .claude/skills/verify-tillandsia/harness/env.sh
+python3 -I $HARNESS/drive-capture.py "$STATE/evidence/$(date +%Y%m%d-%H%M%S)-captura" \
+  "$STATE/fixtures/acacia.jpg" [--publish] [--token]
+```
+
+Celular 412×915 con GPS fijo en el Parque Nacional Tula. Pasos: `/setup-token?token=verify-local-brigada` (con `--token`), `input[type=file]` → espera "IDENTIFICACIÓN LISTA" → botón "Continuar con N foto(s)" → "Usar mi ubicación" → "RESULTADO DEL ANÁLISIS" → (con `--publish`) "Confirmar y publicar", que lleva a `/mapa?focus=<id>` con el aviso "¡Observación publicada!". Fixtures: cualquier JPG de árbol en `$STATE/fixtures/`. Si falta, baja una foto pública con `curl -s https://app.henomotita.mx/api/observations?limit=5` y su `photo_urls[0]`.
+
+El navegador es el `chrome-headless-shell` más nuevo en `~/.cache/ms-playwright/`: el paquete Python de Playwright pide otra versión y el MCP de Playwright suele estar ocupado por otra sesión.
+
+API directa: `curl -F photo=@foto.jpg http://localhost:3917/api/classify`. Admin: `curl -c cj -X POST localhost:3917/api/admin/login -H 'content-type: application/json' -d '{"token":"verify-local-admin-token-0123456789"}'` y luego `-b cj`.
+
+## Evidence
+
+Cada drive escribe en su carpeta `paso1.png`, `paso3.png`, `paso4.png` (con `--publish`) y `drive.json` (texto visible de cada paso y cada respuesta `/api/*`). Una prueba de publicación además lee el efecto real:
+
+```bash
+psql "$LOCAL_PG" -Atc "select id, level, classifier_version, photo_urls from observations order by created_at"
+ls "$BLOB_DIR"; tail "$STATE/fake-blob.log"
+```
+
+Estándar: maneja la ruta del usuario (botones, no `fetch` a mano), captura la acción y el estado que deja, y confirma la fila y la foto, no solo la pantalla. OpenAI va real; Blob es un falso porque es un sistema externo detrás de su propia API.
+
+## Cleanup
+
+```bash
+.claude/skills/verify-tillandsia/harness/down.sh
+```
+
+Mata solo los pids que escribió `serve.sh`, baja los contenedores del proyecto `verify-tillandsia` con sus volúmenes y borra `blob/`. `evidence/` y `fixtures/` se quedan. Si `serve.sh` corre como tarea de Claude Code, detén también esa tarea.
+
+## Helpers
+
+Todos en `harness/`, ejecutables: `up.sh`, `serve.sh`, `doctor.sh`, `down.sh`, `drive-capture.py`; `env.sh` se usa con `source`. Mapa de funciones en `features/README.md`.
