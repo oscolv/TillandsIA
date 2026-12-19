@@ -1,24 +1,10 @@
+@AGENTS.md
+
 # TillandsIA
 
 **Mapeo ciudadano del heno motita con inteligencia artificial**
 
 App móvil web que permite a cualquier persona fotografiar árboles infestados de heno motita (*Tillandsia recurvata*), clasificar automáticamente el nivel de infestación con IA, y registrar la ubicación GPS. Los registros se muestran en un mapa interactivo público. Sin registro, sin rostros, completamente anónimo.
-
----
-
-## Stack técnico
-
-| Capa | Tecnología |
-|------|-----------|
-| Framework | Next.js 16 App Router (TypeScript, React 19) |
-| Despliegue | Vercel (Fluid Compute) |
-| Almacenamiento de fotos | Vercel Blob |
-| Base de datos | Neon Postgres (Vercel Marketplace) |
-| Clasificación IA | GPT-5.4 mini (vision) vía OpenAI API |
-| Mapa | Leaflet + React-Leaflet |
-| GPS | Browser Geolocation API |
-| Cámara | `<input type="file" accept="image/*" capture="environment">` |
-| Estilos | Tailwind CSS v4 (CSS-first) + shadcn/ui |
 
 ---
 
@@ -43,7 +29,7 @@ La respuesta del modelo también incluye: especie de árbol detectada (si es ide
 - **Sin registro ni login.** Cero cookies de seguimiento de usuarios.
 - **Sin rostros.** Antes de almacenar, el prompt a GPT-5.4 mini verifica si hay rostros humanos; si los detecta, se rechaza la foto con mensaje al usuario.
 - **Solo manos, ramas y árboles.** La UI guía al usuario explícitamente.
-- **Sin IP ni datos personales almacenados.** Solo: foto, coordenadas GPS, nivel de infestación, timestamp.
+- **Sin IP en claro ni datos personales.** Del IP solo se guarda `ip_hash` (HMAC con `RATE_LIMIT_SALT`). Nunca lo expongas en la API pública.
 - **Sin cuota por persona.** El único tope es el rate limit por IP (30/h, o 200/h con bypass token), que frena bots.
 
 ---
@@ -58,84 +44,11 @@ La fuente de verdad es `lib/db/schema.ts` (Drizzle); las migraciones están en `
 
 ---
 
-## Rutas de la aplicación
-
-| Ruta | Descripción |
-|------|-------------|
-| `/` | Flujo principal: 1–3 fotos → clasificación → GPS → resultado y confirmación |
-| `/mapa` | Mapa público con todos los registros; clic en pin → foto + datos |
-| `/api/observations` | `GET` lista paginada; `POST` nueva observación |
-| `/api/classify` | `POST` imagen → GPT-5.4 mini Vision → nivel de infestación |
-| `/setup-token` | Configura el bypass token de brigadista en `localStorage` |
-| `/reforestacion`, `/reforestacion/mapa` | Registro y mapa de árboles plantados (`/api/plantings`) |
-| `/sobre` | Información del proyecto |
-| `/api/stats` | Estadísticas públicas |
-| `/admin/*`, `/api/admin/*` | Revisión humana, reporte y exportación; `proxy.ts` exige `ADMIN_TOKEN` |
-
----
-
-## Estructura de directorios
-
-- `app/`: páginas y rutas de API (ver tabla anterior)
-- `components/`: `UploadFlow.tsx` es el stepper de captura; `components/admin/` es la revisión; `components/ui/` es shadcn
-- `lib/classify.ts`: prompt, modelo y `CLASSIFIER_VERSION`
-- `lib/db/`: cliente Neon (`index.ts`) y schema Drizzle (`schema.ts`)
-- `lib/rate-limit.ts`, `lib/classification-cache.ts`: Upstash Redis
-- `lib/sanitize-image.ts`: quita EXIF/GPS con `sharp` antes de clasificar y guardar
-- `lib/__tests__/`: pruebas de Vitest (`npm test`)
-- `drizzle/`: migraciones; `scripts/`: utilidades de base y exportación
-
----
-
 ## Variables de entorno
 
-```bash
-# OpenAI
-OPENAI_API_KEY=
-
-# Neon Postgres
-DATABASE_URL=
-
-# Vercel Blob
-BLOB_READ_WRITE_TOKEN=
-
-# Upstash Redis: rate limit y cache de clasificación (también acepta UPSTASH_REDIS_REST_*)
-KV_REST_API_URL=
-KV_REST_API_TOKEN=
-
-# Sal del HMAC del IP (mínimo 16 caracteres; sin ella la API responde 500)
-RATE_LIMIT_SALT=
-
-# Acceso a /admin (sin ella, /admin responde 503)
-ADMIN_TOKEN=
-
-# Bypass tokens para brigadistas (separados por coma). Suben el rate limit
-# por IP de 30/h a 200/h. Se distribuyen vía /setup-token?token=XXX.
-BYPASS_TOKENS=
-
-# Opcional: límite de tamaño de foto en MB (default: 10)
-MAX_PHOTO_MB=10
-
-# Opcional: topes por hora (default: 30 y 200)
-RATE_LIMIT_NORMAL=
-RATE_LIMIT_BYPASS=
-```
+Lista en `README.md` §Variables de entorno (faltan ahí `RATE_LIMIT_NORMAL` y `RATE_LIMIT_BYPASS`: ver `lib/rate-limit.ts`). Sin `RATE_LIMIT_SALT` (mínimo 16 caracteres) la API responde 500; sin `ADMIN_TOKEN`, `/admin` responde 503.
 
 `vercel env pull .env.local` trae la base de **producción** y deja `OPENAI_API_KEY` vacía porque es sensible: lo que publiques en local con ese archivo llega al mapa público, y `npm run db:migrate` migra producción. Para probar sin tocar producción usa la skill `verify-tillandsia`.
-
----
-
-## Comandos de desarrollo
-
-```bash
-npm install
-vercel env pull .env.local   # requiere vercel CLI y proyecto vinculado
-npm run dev                  # http://localhost:3000
-
-# Migraciones de base de datos
-npm run db:migrate            # aplica las migraciones pendientes de drizzle/
-npm run db:studio             # Drizzle Studio (opcional)
-```
 
 ---
 
