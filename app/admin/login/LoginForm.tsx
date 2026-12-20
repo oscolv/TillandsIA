@@ -3,11 +3,12 @@
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { safeAdminNext } from "@/lib/safe-admin-next";
 
 export function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
-  const next = params.get("next") || "/admin/revision";
+  const next = safeAdminNext(params.get("next"));
 
   const [token, setToken] = useState("");
   const [submitting, setSubmitting] = useState(false);
