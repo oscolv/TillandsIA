@@ -214,6 +214,10 @@ export function ObservationMap({
               <PhotoCarousel
                 urls={o.photo_urls}
                 alt={`Árbol con infestación nivel ${o.level}`}
+                // 3/4 solo mientras carga: Leaflet encuadra el popup al abrirlo
+                // y no lo vuelve a medir cuando llega la foto. El tope de alto evita
+                // que la leyenda tape el texto del popup en celulares bajos.
+                className="aspect-[auto_3/4] h-auto max-h-[30svh] w-full rounded object-contain"
               />
               <div className="text-xs">
                 <strong>Nivel {o.level}</strong> — {o.label}
