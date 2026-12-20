@@ -8,7 +8,7 @@ source "$(dirname "$0")/env.sh"
 if [ "${SKIP_BUILD:-0}" != 1 ] && curl -s -m 5 -o /dev/null "http://localhost:$APP_PORT/"; then
   echo "serve.sh sigue sirviendo en :$APP_PORT: detenlo antes de recompilar y vuelve a lanzarlo después"; exit 1
 fi
-docker compose -f "$HARNESS/compose.yml" up -d --wait
+docker compose -f "$HARNESS/compose.yml" up -d --wait --quiet-pull
 # El proxy neon no tiene healthcheck: esperar a que conteste una consulta.
 for i in $(seq 1 30); do
   curl -sf -X POST http://localhost:4444/sql -H "Neon-Connection-String: $DATABASE_URL" \

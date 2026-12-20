@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Maneja el flujo de captura en la instancia local como un usuario en celular.
 
-Uso: drive-capture.py EVIDENCIA_DIR FOTO [FOTO...] [--publish] [--token]
+Uso: drive-capture.py EVIDENCIA_DIR FOTO [FOTO...] [--publish] [--token] [--gps=LAT,LNG]
   --publish  pulsa "Confirmar y publicar" (solo contra la instancia local).
   --token    visita /setup-token?token=verify-local-brigada antes.
+  --gps      ubicación simulada; por defecto 20.0630,-99.3410 (Tula).
 Escribe capturas (paso1..paso4.png), texto de cada paso y las respuestas
 /api/* (estado y ms) en EVIDENCIA_DIR/drive.json. Si algo falla, drive.json se
 escribe igual, con steps.error si la app mostró un error, y fallo.png.
@@ -14,6 +15,8 @@ from playwright.sync_api import sync_playwright
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 out, photos = args[0], args[1:]
 publish, token = "--publish" in sys.argv, "--token" in sys.argv
+gps = next((a[6:] for a in sys.argv[1:] if a.startswith("--gps=")), "20.0630,-99.3410")
+lat, lng = (float(x) for x in gps.split(","))
 base = f"http://localhost:{os.environ.get('APP_PORT', '3917')}"
 os.makedirs(out, exist_ok=True)
 shells = sorted(glob.glob(os.path.expanduser(
@@ -42,7 +45,7 @@ try:
         try:
             ctx = b.new_context(viewport={"width": 412, "height": 915}, device_scale_factor=2,
                                 is_mobile=True, has_touch=True, locale="es-MX",
-                                geolocation={"latitude": 20.0630, "longitude": -99.3410, "accuracy": 15},
+                                geolocation={"latitude": lat, "longitude": lng, "accuracy": 15},
                                 permissions=["geolocation"])
             pg = ctx.new_page()
             pg.on("response", on_response)

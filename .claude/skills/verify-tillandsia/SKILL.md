@@ -27,6 +27,7 @@ Todo el estado vive en `${XDG_STATE_HOME:-~/.local/state}/verify-tillandsia/`: `
 ```
 
 - `up.sh` necesita `OPENAI_API_KEY` en `.env.local` (o `VERIFY_OPENAI_API_KEY`). `vercel env pull` la baja vacía porque es sensible.
+- El build baja fuentes de Google: si falla con un error de `next/font/google`, suele ser la red; repite `up.sh`.
 - `SKIP_BUILD=1 up.sh` reutiliza `.next` si el código no cambió. Para recompilar, detén `serve.sh` antes y vuelve a lanzarlo después: `up.sh` se niega a compilar mientras sirve.
 - El build no fija la base, Redis, Blob ni OpenAI: `next start` los lee al arrancar de lo que exporta `env.sh`. Nunca arranques `next start` o `npm start` sin `serve.sh`: completarían todo desde `.env.local`, que apunta a producción.
 - Desde el REPL de Claude Code, arranca `serve.sh` con `.timeout(6000)` para que pase al fondo y quede como tarea detenible.
@@ -45,12 +46,15 @@ Revisa Postgres, que estén aplicadas todas las migraciones de `drizzle/`, proxy
 ```bash
 source .claude/skills/verify-tillandsia/harness/env.sh
 python3 -I $HARNESS/drive-capture.py "$STATE/evidence/$(date +%Y%m%d-%H%M%S)-captura" \
-  "$STATE/fixtures/acacia.jpg" [--publish] [--token]
+  "$STATE/fixtures/acacia.jpg" [--publish] [--token] [--gps=LAT,LNG]
+python3 -I $HARNESS/drive-pages.py mapa|curaduria|reforestacion EVIDENCIA_DIR ...   # sin argumentos imprime el uso
 ```
+
+`drive-capture.py` cubre `/` y deja los datos que usan los demás; `drive-pages.py` cubre las otras pantallas. Las recetas exactas están en `features/`.
 
 En una terminal propia, haz el `source` dentro de `( … )`: `env.sh` exporta `NODE_OPTIONS`, `DATABASE_URL` y la llave de OpenAI del harness, y se quedarían para todo lo que corras después en esa terminal.
 
-Celular 412×915 con GPS fijo en el Parque Nacional Tula. Pasos: `/setup-token?token=verify-local-brigada` (con `--token`), `input[type=file]` → espera "IDENTIFICACIÓN LISTA" o "IDENTIFICACIÓN INCIERTA" (confianza baja o especie sin identificar; se puede continuar) → botón "Continuar con N foto(s)" → "Usar mi ubicación" → "RESULTADO DEL ANÁLISIS" → (con `--publish`) "Confirmar y publicar", que lleva a `/mapa?focus=<id>` con el aviso "¡Observación publicada!". Fixtures: cualquier JPG de árbol en `$STATE/fixtures/`. Si falta, baja una foto pública con `curl -s https://app.henomotita.mx/api/observations?limit=5` y su `photo_urls[0]`.
+Celular 412×915 con GPS simulado en el Parque Nacional Tula (cámbialo con `--gps`). Pasos de `drive-capture.py`: `/setup-token?token=verify-local-brigada` (con `--token`), `input[type=file]` → espera "IDENTIFICACIÓN LISTA" o "IDENTIFICACIÓN INCIERTA" (confianza baja o especie sin identificar; se puede continuar) → botón "Continuar con N foto(s)" → "Usar mi ubicación" → "RESULTADO DEL ANÁLISIS" → (con `--publish`) "Confirmar y publicar", que lleva a `/mapa?focus=<id>` con el aviso "¡Observación publicada!". Fixtures: cualquier JPG de árbol en `$STATE/fixtures/`. Si falta, baja una foto pública con `curl -s https://app.henomotita.mx/api/observations?limit=5` y su `photo_urls[0]`.
 
 El navegador es el `chrome-headless-shell` más nuevo en `~/.cache/ms-playwright/`: el paquete Python de Playwright pide otra versión y el MCP de Playwright suele estar ocupado por otra sesión.
 
@@ -58,7 +62,7 @@ API directa: `curl -F photo=@foto.jpg http://localhost:3917/api/classify`. Admin
 
 ## Evidence
 
-Cada drive escribe en su carpeta `paso1.png`, `paso3.png`, `paso4.png` (con `--publish`) y `drive.json` (texto visible de cada paso y cada respuesta `/api/*` con su estado y `ms`). Si el drive falla, igual deja `drive.json` y `fallo.png`; si la app mostró un error (rechazo, 429, 500), está en `steps.error`. Una prueba de publicación además lee el efecto real:
+Cada drive escribe en su carpeta `paso1.png`, `paso3.png`, `paso4.png` (con `--publish`) y `drive.json` (texto visible de cada paso y cada respuesta `/api/*` con su estado y `ms`). `drive-pages.py` hace lo mismo con una captura por paso y `steps.ok` = true solo si todo cuadró; sale con 1 si no. Si el drive falla, igual deja `drive.json` y `fallo.png`; si la app mostró un error (rechazo, 429, 500), está en `steps.error`. Una prueba de publicación además lee el efecto real:
 
 ```bash
 psql "$LOCAL_PG" -Atc "select id, level, classifier_version, photo_urls from observations order by created_at"
@@ -79,4 +83,4 @@ Mata solo los pids de `serve.pids` que siguen siendo `serve.sh`, `next` o `fake-
 
 ## Helpers
 
-Todos en `harness/`, ejecutables: `up.sh`, `serve.sh`, `doctor.sh`, `down.sh`, `drive-capture.py`; `env.sh` se usa con `source`. Mapa de funciones en `features/README.md`.
+Todos en `harness/`, ejecutables: `up.sh`, `serve.sh`, `doctor.sh`, `down.sh`, `drive-capture.py`, `drive-pages.py`; `env.sh` se usa con `source`. Mapa de funciones en `features/README.md`.

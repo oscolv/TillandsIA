@@ -28,7 +28,7 @@ Precondiciones: `DOCTOR OK`; un JPG de árbol en `$STATE/fixtures/`.
 ## Gotchas
 
 - La clasificación es OpenAI real: tarda 5–20 s (OpenAI tiene un plazo de 20 s; en producción la función se corta a los 30 s, aquí no: revisa `ms` en `drive.json`) y el nivel puede variar entre corridas; prueba el contrato (pasos, fila, foto), no un nivel exacto, salvo en casos claros (acacia sin heno → 0).
-- El GPS es fijo, así que todos los pines caen en el mismo punto y el de arriba tapa a los demás.
+- El GPS simulado cae siempre en Tula, así que los pines se enciman: publica el segundo con `--gps=20.4836,-99.2163` (Ixmiquilpan).
 - Las fotos del falso Blob son `http://localhost:3919/...`; la CSP de producción solo permite `*.public.blob.vercel-storage.com`, así que en el mapa local la foto del pin no carga. No es un fallo de la app.
 - Después de publicar, la página ya no tiene `<main>`: lee `body`.
 - Sin `--publish` no se crea ninguna observación, pero cada clasificación deja una fila en `classification_events` y escribe el caché en Redis (60 min).
