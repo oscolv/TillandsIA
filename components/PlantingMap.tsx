@@ -140,7 +140,9 @@ export function PlantingMap({ focusId }: { focusId?: string | null }) {
               <img
                 src={p.photo_url}
                 alt="Árbol plantado"
-                className="w-full rounded"
+                // 3/4 solo mientras carga: Leaflet encuadra el popup al abrirlo
+                // y no lo vuelve a medir cuando llega la foto.
+                className="aspect-[auto_3/4] h-auto w-full rounded"
                 loading="lazy"
               />
               <div className="text-xs">
