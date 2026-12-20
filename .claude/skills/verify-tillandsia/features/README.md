@@ -6,11 +6,11 @@ Fuente mantenida para verificar lo que ve un usuario de TillandsIA. Lee este ín
 
 | Archivo | Función | Probada en vivo |
 |---|---|---|
-| [captura-y-publicacion.md](captura-y-publicacion.md) | Foto → ubicación → clasificación → publicar | sí, 2026-12-17 |
-| [mapa-publico.md](mapa-publico.md) | `/mapa`, pin enfocado y estadísticas | parcial (llegada tras publicar) |
-| [token-brigada.md](token-brigada.md) | `/setup-token` y límite por hora | parcial (token guardado) |
-| [curaduria-admin.md](curaduria-admin.md) | `/admin/revision`, aceptar/corregir/rechazar | no |
-| [reforestacion.md](reforestacion.md) | `/reforestacion` y su mapa | no |
+| [captura-y-publicacion.md](captura-y-publicacion.md) | Foto → ubicación → clasificación → publicar | sí, 2026-12-19 |
+| [mapa-publico.md](mapa-publico.md) | `/mapa`, pin enfocado y estadísticas | sí, 2026-12-19 |
+| [token-brigada.md](token-brigada.md) | `/setup-token` y límite por hora | parcial, 2026-12-19 (guardar y 429; falta "Borrar token") |
+| [curaduria-admin.md](curaduria-admin.md) | `/admin/revision`, aceptar/corregir/rechazar | sí, 2026-12-19 |
+| [reforestacion.md](reforestacion.md) | `/reforestacion` y su mapa | sí, 2026-12-19 |
 
 ## Condiciones base
 

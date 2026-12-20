@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -91,6 +91,35 @@ function FitView({
   return null;
 }
 
+/**
+ * Abre el popup del pin enfocado (post-publicación). Va dentro de MapContainer,
+ * después de los Marker: MapContainer monta a sus hijos en un segundo render, y
+ * un efecto del componente padre correría con `markerRefs` todavía vacío.
+ */
+function FocusPopup({
+  obs,
+  focusId,
+  markerRefs,
+}: {
+  obs: PublicObservation[];
+  focusId?: string | null;
+  markerRefs: RefObject<Map<string, L.Marker>>;
+}) {
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!focusId || opened.current) return;
+    const marker = markerRefs.current.get(focusId);
+    if (!marker) return;
+    // Esperar a que termine flyTo (duración ~0.8s) antes de abrir.
+    const t = setTimeout(() => {
+      opened.current = true;
+      marker.openPopup();
+    }, 900);
+    return () => clearTimeout(t);
+  }, [obs, focusId, markerRefs]);
+  return null;
+}
+
 /** El mapa proyectado en un taller se actualiza solo. */
 const REFRESH_MS = 15_000;
 
@@ -111,7 +140,6 @@ export function ObservationMap({
   const [observations, setObservations] = useState<PublicObservation[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const markerRefs = useRef<Map<string, L.Marker>>(new Map());
-  const popupOpened = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -145,19 +173,6 @@ export function ObservationMap({
   }, []);
 
   const visible = applyFilters(observations, filters);
-
-  // Tras cargar y filtrar, abrir el popup del pin enfocado (post-publicación).
-  useEffect(() => {
-    if (!focusId || !observations || popupOpened.current) return;
-    const marker = markerRefs.current.get(focusId);
-    if (!marker) return;
-    // Esperar a que termine flyTo (duración ~0.8s) antes de abrir.
-    const t = setTimeout(() => {
-      popupOpened.current = true;
-      marker.openPopup();
-    }, 900);
-    return () => clearTimeout(t);
-  }, [focusId, observations]);
 
   if (error) {
     return (
@@ -224,6 +239,7 @@ export function ObservationMap({
           </Popup>
         </Marker>
       ))}
+      <FocusPopup obs={observations} focusId={focusId} markerRefs={markerRefs} />
     </MapContainer>
   );
 }

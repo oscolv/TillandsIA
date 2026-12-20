@@ -20,9 +20,12 @@ Precondiciones: al menos una observación publicada (ver captura-y-publicacion).
 - **Llegada tras publicar.** El paso 4 de `drive-capture.py --publish` ya abre `/mapa?focus=<id>` y guarda `paso4.png`.
 - **Lista pública.** `curl -s localhost:3917/api/observations?limit=500` incluye cada uuid de la tabla local salvo las rechazadas en curaduría (`human_review_status = 'rejected'`), que `/api/stats` sí cuenta.
 - **Estadísticas.** `curl -s localhost:3917/api/stats` cuenta lo mismo que `select count(*) from observations` (el doctor ya lo revisa).
-- **Filtros y popup.** Sin receta probada todavía: abrir "FILTROS" y tocar un pin con Playwright, y anotar aquí los selectores que funcionen.
+- **Filtros y popup.** Publica una acacia en Tula y `mezquite-severo.jpg` con `--gps=20.4836,-99.2163`, y corre `python3 -I $HARNESS/drive-pages.py mapa "$STATE/evidence/$(date +%Y%m%d-%H%M%S)-mapa" --nivel=4 --municipio=Ixmiquilpan` (`--nivel` = el nivel que obtuvo el mezquite). `steps.nivel` y `steps.municipio` traen solo los pines que cumplen, `steps.popup` muestra nivel, especie, municipio y fecha, y `steps.limpio` es igual a `steps.todos`.
+- **Enfoque.** Agrega `--focus=<id>`: exige que el popup de ese pin se abra solo en 5 s (`steps.popup_automatico`).
 
 ## Gotchas
+
+- El mapa pinta `level` (la IA), no `human_level`: una observación corregida en curaduría conserva su pin original. Una rechazada desaparece.
 
 - `/api/stats` y la lista llevan `s-maxage`; detrás de `next start` local no hay CDN, pero en producción puede tardar segundos en reflejar un pin nuevo.
 - Las fotos de los popups no cargan en local (CSP; ver captura-y-publicacion).

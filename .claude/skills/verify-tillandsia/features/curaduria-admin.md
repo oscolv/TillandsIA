@@ -13,15 +13,18 @@
 
 - Pie de página → "CURADURÍA", o `/admin/revision` directo (redirige al login).
 
-## Driving it with drive-capture.py
+## Driving it with drive-pages.py
 
-Sin receta probada todavía. Punto de partida desde la fuente:
+Precondiciones: `DOCTOR OK` y dos observaciones publicadas; sus ids salen de `psql "$LOCAL_PG" -Atc "select id, level from observations"`.
 
-- **Login.** `curl -c $STATE/cj -X POST localhost:3917/api/admin/login -H 'content-type: application/json' -d '{"token":"verify-local-admin-token-0123456789"}'` → `{"ok":true}`.
-- **Cola.** `curl -b $STATE/cj 'localhost:3917/api/admin/queue?status=all'` lista las observaciones publicadas en local (sin `status` solo da las pendientes, 20 por página).
-- **Revisión en UI.** Con Playwright, poner la cookie `admin_token` en el contexto, abrir `/admin/revision` y corregir el nivel de una fila; probar con `select human_review_status, human_level from observations`.
+- **Revisar en la UI.** `python3 -I $HARNESS/drive-pages.py curaduria "$STATE/evidence/$(date +%Y%m%d-%H%M%S)-curaduria" aceptar=<id1> corregir=<id1>:3 rechazar=<id2>`. Entra por el pie de página, se identifica con `ADMIN_TOKEN` de `env.sh`, hace cada acción con sus botones, comprueba la etiqueta nueva y que la tarjeta salga de "Pendientes", abre el reporte y cierra sesión. `steps.sesion_cerrada` debe ser `/admin/login?next=...`.
+- **Efecto guardado.** `psql "$LOCAL_PG" -Atc "select id, level, human_level, human_review_status, reviewer_notes from observations"`: `corrected` con `human_level` 3 y `level` intacto; `rejected` sin `human_level`.
+- **Efecto público.** `curl -s localhost:3917/api/observations` ya no trae la rechazada; `/api/stats` la sigue contando.
+- **Sin cubrir.** "Cargar más" (necesita más de 20 filas) y el botón de exportar.
 
 ## Gotchas
 
 - Sin `ADMIN_TOKEN` el área responde 503 ("Admin deshabilitado").
 - Necesita al menos una observación publicada en la base local.
+- Una misma observación se puede revisar varias veces: queda la última decisión.
+- El reporte agrupa los días en UTC; `serve.sh` fija `TZ=UTC` para que cuadre como en Vercel.

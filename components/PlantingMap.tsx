@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -61,6 +61,30 @@ function FitView({
   return null;
 }
 
+/**
+ * Abre el popup del pin enfocado. Va dentro de MapContainer, después de los
+ * Marker: un efecto del componente padre correría con `markerRefs` vacío.
+ */
+function FocusPopup({
+  items,
+  focusId,
+  markerRefs,
+}: {
+  items: PublicPlanting[];
+  focusId?: string | null;
+  markerRefs: RefObject<Map<string, L.Marker>>;
+}) {
+  useEffect(() => {
+    if (!focusId) return;
+    const marker = markerRefs.current.get(focusId);
+    if (!marker) return;
+    // Esperar a que termine flyTo (duración ~0.8s) antes de abrir.
+    const t = setTimeout(() => marker.openPopup(), 900);
+    return () => clearTimeout(t);
+  }, [items, focusId, markerRefs]);
+  return null;
+}
+
 export function PlantingMap({ focusId }: { focusId?: string | null }) {
   const [items, setItems] = useState<PublicPlanting[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -80,14 +104,6 @@ export function PlantingMap({ focusId }: { focusId?: string | null }) {
       cancelled = true;
     };
   }, []);
-
-  useEffect(() => {
-    if (!focusId || !items) return;
-    const marker = markerRefs.current.get(focusId);
-    if (!marker) return;
-    const t = setTimeout(() => marker.openPopup(), 900);
-    return () => clearTimeout(t);
-  }, [focusId, items]);
 
   if (error) {
     return (
@@ -144,6 +160,7 @@ export function PlantingMap({ focusId }: { focusId?: string | null }) {
           </Popup>
         </Marker>
       ))}
+      <FocusPopup items={items} focusId={focusId} markerRefs={markerRefs} />
     </MapContainer>
   );
 }

@@ -20,7 +20,8 @@ node "$HARNESS/fake-blob.mjs" > "$STATE/fake-blob.log" 2>&1 &
 BLOB_PID=$!
 cd "$REPO"
 # Solo en localhost: la instancia usa la llave real de OpenAI y tokens que están en el repo.
-"$REPO/node_modules/.bin/next" start -H localhost -p "$APP_PORT" &
+# TZ=UTC como en Vercel: con la hora de México, /admin/reporte pierde las capturas hechas después de las 18:00.
+TZ=UTC "$REPO/node_modules/.bin/next" start -H localhost -p "$APP_PORT" &
 APP_PID=$!
 echo "$$ $BLOB_PID $APP_PID" > "$STATE/serve.pids"
 wait "$APP_PID"
